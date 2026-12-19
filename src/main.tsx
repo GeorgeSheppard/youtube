@@ -1,10 +1,16 @@
-import { StrictMode } from 'react'
-import { createRoot } from 'react-dom/client'
-import './index.css'
-import App from './App.tsx'
+import { StrictMode } from "react";
+import { createRoot } from "react-dom/client";
+import "./main.css";
+import { Providers } from "./Providers.tsx";
+import { Layout } from "./Layout.tsx";
+import { Pages } from "./Pages.tsx";
 
-createRoot(document.getElementById('root')!).render(
+createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <App />
-  </StrictMode>,
-)
+    <Providers>
+      <Layout>
+        <Pages />
+      </Layout>
+    </Providers>
+  </StrictMode>
+);
