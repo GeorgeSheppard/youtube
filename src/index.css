@@ -1,0 +1,15 @@
+:root {
+  font-family: system-ui, sans-serif;
+  color-scheme: light dark;
+  background: Canvas;
+  color: CanvasText;
+}
+body { margin: 0; }
+.page { max-width: 960px; margin: 0 auto; padding: 24px; }
+.bar { display: flex; align-items: center; justify-content: space-between; }
+button { font: inherit; padding: 8px 14px; border-radius: 6px; border: 1px solid #8884; background: none; color: inherit; cursor: pointer; }
+button.primary { background: #c00; color: white; border-color: #c00; }
+.error { color: #d33; }
+.channels { list-style: none; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(260px, 1fr)); gap: 8px; }
+.channels li { display: flex; align-items: center; gap: 10px; }
+.channels img { border-radius: 50%; }
