@@ -28,7 +28,7 @@ export const persistOptions = {
   persister,
   maxAge: DAY,
   // Bump when the shape of cached data changes.
-  buster: "1",
+  buster: "2",
 };
 
 export function clearPersistedCache() {

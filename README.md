@@ -6,12 +6,13 @@ A finite, curated YouTube feed for youtube.georgesheppard.dev: only the channels
 - **Filters**: hide Shorts, live and upcoming streams, past stream recordings and watched videos; minimum and maximum length; choose which subscribed channels appear.
 - **Player**: embedded from youtube-nocookie.com, with related videos limited to the same channel and the end screen covered.
 - **Search**: a daily cap (10 by default). Repeating a search is free.
+- **Subscriptions**: see when each channel last uploaded, select the quiet ones, and unsubscribe in bulk. This is the only part that asks Google for permission to manage your account, and only when you use it.
 
 ## Google Cloud setup (once)
 
 1. In your Google Cloud project, enable **YouTube Data API v3**.
 2. On the **OAuth consent screen** (Google Auth Platform), set the user type to External and leave the publishing status on **Testing**. Add your own Google account as a **test user**. Only test users can sign in.
-3. Under Data access, add the scope `https://www.googleapis.com/auth/youtube.readonly`.
+3. Under Data access, add the scopes `https://www.googleapis.com/auth/youtube.readonly` and, for unsubscribing, `https://www.googleapis.com/auth/youtube`.
 4. Create an **OAuth client ID** of type **Web application** with these Authorised JavaScript origins:
    - `https://youtube.georgesheppard.dev`
    - `http://localhost:5173`

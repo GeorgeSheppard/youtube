@@ -10,7 +10,7 @@ import type {
 import { yt, YouTubeError } from "./youtube";
 
 // Quota costs (YouTube Data API v3): every list call below is 1 unit,
-// except search.list which is 100.
+// except search.list which is 100 and subscriptions.delete which is 50.
 
 /** Longest a Short can be. Anything longer is never treated as a Short. */
 const MAX_SHORT_SECONDS = 180;
@@ -27,9 +27,10 @@ export async function fetchSubscriptions(token: string): Promise<Channel[]> {
       order: "alphabetical",
       pageToken,
     });
-    for (const { snippet } of page.items) {
+    for (const { id, snippet } of page.items) {
       channels.push({
         id: snippet.resourceId.channelId,
+        subscriptionId: id,
         title: snippet.title,
         thumbnail: snippet.thumbnails.default?.url ?? "",
       });
@@ -82,6 +83,30 @@ async function fetchPlaylistVideoIds(
     if (reachedOlder || !pageToken) break;
   }
   return ids;
+}
+
+/** When a channel last uploaded (ISO date), or null if it has no public videos. 1 unit. */
+export async function fetchLastUpload(token: string, channelId: string): Promise<string | null> {
+  try {
+    const res = await yt<PlaylistItemsResponse>(token, "playlistItems", {
+      part: "contentDetails",
+      playlistId: channelPlaylist(channelId, "UU"),
+      maxResults: 5,
+    });
+    const dates = res.items
+      .map((item) => item.contentDetails.videoPublishedAt)
+      .filter((d): d is string => !!d)
+      .sort();
+    return dates[dates.length - 1] ?? null;
+  } catch (e) {
+    if (e instanceof YouTubeError && e.status === 404) return null;
+    throw e;
+  }
+}
+
+/** Unsubscribes. Needs the manage scope. Costs 50 units. */
+export async function unsubscribe(token: string, subscriptionId: string): Promise<void> {
+  await yt<void>(token, "subscriptions", { id: subscriptionId }, "DELETE");
 }
 
 /** Full details for up to 50 videos per call, 1 unit per call. */

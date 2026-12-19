@@ -1,5 +1,7 @@
 export interface Channel {
   id: string;
+  /** The subscription's own id, needed to unsubscribe. */
+  subscriptionId: string;
   title: string;
   thumbnail: string;
 }
@@ -28,6 +30,7 @@ interface Thumbnails {
 export interface SubscriptionsResponse {
   nextPageToken?: string;
   items: {
+    id: string;
     snippet: {
       title: string;
       resourceId: { channelId: string };
