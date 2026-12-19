@@ -29,14 +29,21 @@ export interface FakeYouTube {
   failWith?: string;
 }
 
-/** Pretends the user is already signed in, by planting a token before the app loads. */
-export async function signIn(page: Page) {
-  await page.addInitScript(() => {
+const READ_SCOPE = "https://www.googleapis.com/auth/youtube.readonly";
+const MANAGE_SCOPE = "https://www.googleapis.com/auth/youtube";
+
+/**
+ * Pretends the user is already signed in, by planting a token before the app
+ * loads. Pass `canManage` for a token that also allows unsubscribing.
+ */
+export async function signIn(page: Page, { canManage = false } = {}) {
+  const scope = canManage ? `${READ_SCOPE} ${MANAGE_SCOPE}` : READ_SCOPE;
+  await page.addInitScript((scope) => {
     sessionStorage.setItem(
       "google-token",
-      JSON.stringify({ accessToken: "test-token", expiresAt: Date.now() + 3600_000 })
+      JSON.stringify({ accessToken: "test-token", expiresAt: Date.now() + 3600_000, scope })
     );
-  });
+  }, scope);
 }
 
 const json = (route: Route, status: number, body: unknown) =>
@@ -48,6 +55,8 @@ const json = (route: Route, status: number, body: unknown) =>
  */
 export async function mockYouTube(page: Page, data: FakeYouTube) {
   const calls: Record<string, number> = {};
+  /** Subscription ids deleted through the API, in order. */
+  const unsubscribed: string[] = [];
 
   await page.route("https://www.googleapis.com/youtube/v3/**", async (route) => {
     const url = new URL(route.request().url());
@@ -61,9 +70,17 @@ export async function mockYouTube(page: Page, data: FakeYouTube) {
       });
     }
 
+    if (endpoint === "subscriptions" && route.request().method() === "DELETE") {
+      unsubscribed.push(params.get("id")!);
+      return route.fulfill({ status: 204 });
+    }
+
     if (endpoint === "subscriptions") {
       return json(route, 200, {
-        items: data.channels.map((c) => ({
+        items: data.channels
+          .filter((c) => !unsubscribed.includes(`sub-${c.id}`))
+          .map((c) => ({
+          id: `sub-${c.id}`,
           snippet: {
             title: c.title,
             resourceId: { channelId: c.id },
@@ -119,7 +136,7 @@ export async function mockYouTube(page: Page, data: FakeYouTube) {
   // Thumbnails.
   await page.route("https://i.ytimg.com/**", (route) => route.fulfill({ status: 404 }));
 
-  return calls;
+  return Object.assign(calls, { unsubscribed });
 }
 
 /**

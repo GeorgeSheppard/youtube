@@ -2,7 +2,7 @@ import { UNAUTHORIZED_EVENT } from "@/api/youtube";
 import { clearPersistedCache, queryClient } from "@/api/queryClient";
 import { PropsWithChildren, useCallback, useEffect, useState } from "react";
 import { AuthContext } from "./AuthContext";
-import { requestToken, revokeToken, type Token } from "./google";
+import { hasScope, MANAGE_SCOPE, requestToken, revokeToken, type Token } from "./google";
 
 // The token lives in sessionStorage so a page refresh doesn't need a new
 // sign-in, but it is gone when the tab closes.
@@ -41,7 +41,7 @@ export const AuthProvider = ({ children }: PropsWithChildren<object>) => {
     };
   }, [token, expire]);
 
-  const signIn = async () => {
+  const authorize = async (extraScopes: string[]) => {
     if (!CLIENT_ID) {
       setError("VITE_GOOGLE_CLIENT_ID isn't set. Add it to .env.local and rebuild.");
       return;
@@ -49,7 +49,7 @@ export const AuthProvider = ({ children }: PropsWithChildren<object>) => {
     setError(null);
     setIsSigningIn(true);
     try {
-      const next = await requestToken(CLIENT_ID);
+      const next = await requestToken(CLIENT_ID, extraScopes);
       sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       setToken(next);
       setExpired(false);
@@ -59,6 +59,9 @@ export const AuthProvider = ({ children }: PropsWithChildren<object>) => {
       setIsSigningIn(false);
     }
   };
+
+  const signIn = () => authorize([]);
+  const requestManageAccess = () => authorize([MANAGE_SCOPE]);
 
   const signOut = () => {
     if (token) revokeToken(token);
@@ -75,6 +78,8 @@ export const AuthProvider = ({ children }: PropsWithChildren<object>) => {
         accessToken: token?.accessToken ?? null,
         expired,
         signIn,
+        canManage: hasScope(token, MANAGE_SCOPE),
+        requestManageAccess,
         signOut,
         error,
         isSigningIn,

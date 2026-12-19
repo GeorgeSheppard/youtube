@@ -6,6 +6,10 @@ export type AuthState = {
   /** True when a previous session ran out, so the UI can say so. */
   expired: boolean;
   signIn: () => Promise<void>;
+  /** True once Google has granted permission to manage the account (unsubscribe). */
+  canManage: boolean;
+  /** Asks Google for manage permission. Must be called from a click. */
+  requestManageAccess: () => Promise<void>;
   signOut: () => void;
   error: string | null;
   isSigningIn: boolean;

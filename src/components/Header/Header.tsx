@@ -9,6 +9,7 @@ import { ThemeSelector } from "./ThemeSelector";
 const links = [
   { to: "/", label: "Feed" },
   { to: "/search", label: "Search" },
+  { to: "/subscriptions", label: "Subscriptions" },
   { to: "/settings", label: "Settings" },
 ];
 

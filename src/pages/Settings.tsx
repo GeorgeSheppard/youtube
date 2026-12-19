@@ -9,6 +9,7 @@ import { useSubscriptions } from "@/lib/hooks/useSubscriptions";
 import { useWatched } from "@/lib/hooks/useWatched";
 import { cn } from "@/lib/utils";
 import { PropsWithChildren, useState } from "react";
+import { Link } from "react-router-dom";
 
 const WINDOW_OPTIONS = [1, 3, 7, 14, 30];
 
@@ -87,7 +88,12 @@ const Channels = () => {
     <div className="flex flex-col gap-4">
       <p className="text-sm text-muted-foreground">
         {channels.length - channels.filter((c) => hidden.has(c.id)).length} of {channels.length}{" "}
-        channels are in your feed. New subscriptions are included automatically.
+        channels are in your feed. New subscriptions are included automatically. To unsubscribe
+        on YouTube, use{" "}
+        <Link to="/subscriptions" className="underline">
+          Subscriptions
+        </Link>
+        .
       </p>
       <div className="flex flex-wrap gap-2">
         <Input

@@ -28,6 +28,7 @@ The e2e tests mock every Google and YouTube request with `page.route()` (see `e2
 ## Architecture
 
 - **Sign-in** (`src/auth/`): Google Identity Services' token flow. The browser gets a ~1 hour access token with the `youtube.readonly` scope, kept in sessionStorage. No client secret, no refresh token. When it expires or the API returns 401, the app shows the sign-in screen again.
+- **Manage permission**: only the Subscriptions page asks for the full `youtube` scope (`requestManageAccess`), and only when the user clicks to unsubscribe. Keep every other feature on the read-only scope.
 - **API** (`src/api/`): `youtube.ts` is a fetch wrapper (at most 8 requests in flight). `endpoints.ts` has the calls and documents their quota cost.
 - **Feed** (`src/lib/hooks/useFeed.ts`): one React Query per channel, reading the channel's `UU…` uploads playlist and then `videos.list` for details. Shorts are found by checking short videos against the channel's `UUSH…` Shorts playlist.
 - **Cache**: React Query results are saved to localStorage for a day (`src/api/queryClient.ts`) so reloading doesn't spend quota. Bump `buster` when the cached data's shape changes.
@@ -36,7 +37,7 @@ The e2e tests mock every Google and YouTube request with `page.route()` (see `e2
 
 ## Quota
 
-The YouTube Data API gives 10,000 units a day per Google Cloud project. Everything here costs 1 unit per call except `search.list`, which costs 100. A full feed refresh costs about 2 units per channel. Keep new features off `search.list` unless they go through the daily search allowance.
+The YouTube Data API gives 10,000 units a day per Google Cloud project. Everything here costs 1 unit per call except `search.list`, which costs 100, and `subscriptions.delete`, which costs 50. A full feed refresh costs about 2 units per channel. Keep new features off `search.list` unless they go through the daily search allowance.
 
 ## Deployment
 
