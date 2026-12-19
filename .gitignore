@@ -12,6 +12,12 @@ dist
 dist-ssr
 *.local
 
+
+# Playwright
+/test-results/
+/playwright-report/
+/blob-report/
+
 # Editor directories and files
 .vscode/*
 !.vscode/extensions.json
@@ -22,5 +28,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-.wrangler
+
+# Local env
 .env.local
+.wrangler

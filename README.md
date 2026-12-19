@@ -1,23 +1,21 @@
 # youtube
 
-A finite, curated YouTube feed for youtube.georgesheppard.dev: only the channels you subscribe to, filtered how you like, with an embedded player and no recommendations. It runs entirely in the browser. There is no backend and nothing is stored on a server.
+A finite, curated YouTube feed for youtube.georgesheppard.dev: only the channels you subscribe to, filtered how you like, with an embedded player, a rationed search, and an end. It runs entirely in the browser. There's no backend, and nothing is stored anywhere but your browser.
 
-## How it works
-
-- Google Identity Services gives the page a 1-hour access token with the read-only YouTube scope. No client secret or API key is involved.
-- The page calls the YouTube Data API v3 directly with that token.
-- Settings and the watched list live in the browser's local storage.
-- Cloudflare Workers serves the built static files (`wrangler.jsonc`, assets only).
+- **Feed**: uploads from the last N days (1 to 30), grouped by day, newest first. When you reach the end, it says you're all caught up.
+- **Filters**: hide Shorts, live and upcoming streams, past stream recordings and watched videos; minimum and maximum length; choose which subscribed channels appear.
+- **Player**: embedded from youtube-nocookie.com, with related videos limited to the same channel and the end screen covered.
+- **Search**: a daily cap (10 by default). Repeating a search is free.
 
 ## Google Cloud setup (once)
 
 1. In your Google Cloud project, enable **YouTube Data API v3**.
-2. Configure the **OAuth consent screen** (Google Auth Platform): user type External, publishing status **Testing**, and add your own Google account as a **test user**. Only test users can sign in.
-3. Add the scope `https://www.googleapis.com/auth/youtube.readonly` under Data access.
+2. On the **OAuth consent screen** (Google Auth Platform), set the user type to External and leave the publishing status on **Testing**. Add your own Google account as a **test user**. Only test users can sign in.
+3. Under Data access, add the scope `https://www.googleapis.com/auth/youtube.readonly`.
 4. Create an **OAuth client ID** of type **Web application** with these Authorised JavaScript origins:
    - `https://youtube.georgesheppard.dev`
    - `http://localhost:5173`
-5. Copy the client ID into `.env.local`:
+5. Put the client ID in `.env.local`:
 
    ```
    VITE_GOOGLE_CLIENT_ID=1234567890-abc.apps.googleusercontent.com
@@ -28,15 +26,14 @@ The client ID is public by design and ends up in the built JavaScript.
 ## Develop
 
 ```
-npm install
-npm run dev
+pnpm install
+pnpm dev
+pnpm test:e2e
 ```
 
 ## Deploy
 
 ```
-npx wrangler login
-npm run deploy
+pnpm wrangler login
+pnpm deploy
 ```
-
-This builds the site and deploys it to the `youtube.georgesheppard.dev` custom domain on Cloudflare.
