@@ -23,11 +23,11 @@ pnpm typecheck:e2e   # type-check the Playwright tests
 pnpm test:e2e        # Playwright end-to-end tests
 ```
 
-The e2e tests mock every Google and YouTube request with `page.route()` (see `e2e/mocks.ts`), so they never need a real sign-in or API quota. `signIn()` plants a fake token in sessionStorage, `mockYouTube()` serves a fake Data API, and `mockPlayer()` replaces the IFrame Player API. If Playwright's own Chromium isn't installed, set `CHROME_PATH` to an installed Chrome.
+The e2e tests mock every Google and YouTube request with `page.route()` (see `e2e/mocks.ts`), so they never need a real sign-in or API quota. `signIn()` plants a fake token in localStorage, `mockYouTube()` serves a fake Data API, and `mockPlayer()` replaces the IFrame Player API. If Playwright's own Chromium isn't installed, set `CHROME_PATH` to an installed Chrome.
 
 ## Architecture
 
-- **Sign-in** (`src/auth/`): Google Identity Services' token flow. The browser gets a ~1 hour access token with the `youtube.readonly` scope, kept in sessionStorage. No client secret, no refresh token. When it expires or the API returns 401, the app shows the sign-in screen again.
+- **Sign-in** (`src/auth/`): Google Identity Services' token flow. The browser gets a ~1 hour access token with the `youtube.readonly` scope, kept in localStorage so every tab shares it (other tabs follow sign-in and sign-out via the `storage` event). No client secret, no refresh token. When it expires or the API returns 401, the app shows the sign-in screen again.
 - **Manage permission**: only the Subscriptions page asks for the full `youtube` scope (`requestManageAccess`), and only when the user clicks to unsubscribe. Keep every other feature on the read-only scope.
 - **API** (`src/api/`): `youtube.ts` is a fetch wrapper (at most 8 requests in flight). `endpoints.ts` has the calls and documents their quota cost.
 - **Feed** (`src/lib/hooks/useFeed.ts`): one React Query per channel, reading the channel's `UU…` uploads playlist and then `videos.list` for details. Shorts are found by checking short videos against the channel's `UUSH…` Shorts playlist.
