@@ -4,14 +4,14 @@ import { PropsWithChildren, useCallback, useEffect, useState } from "react";
 import { AuthContext } from "./AuthContext";
 import { hasScope, MANAGE_SCOPE, requestToken, revokeToken, type Token } from "./google";
 
-// The token lives in sessionStorage so a page refresh doesn't need a new
-// sign-in, but it is gone when the tab closes.
+// The token lives in localStorage so every tab (and a refresh) shares one
+// sign-in. Google's tokens last about an hour, after which it is dropped.
 const STORAGE_KEY = "google-token";
 const CLIENT_ID = import.meta.env.VITE_GOOGLE_CLIENT_ID as string | undefined;
 
 function loadToken(): Token | null {
   try {
-    const token = JSON.parse(sessionStorage.getItem(STORAGE_KEY) ?? "null") as Token | null;
+    const token = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? "null") as Token | null;
     return token && token.expiresAt > Date.now() + 60_000 ? token : null;
   } catch {
     return null;
@@ -25,9 +25,21 @@ export const AuthProvider = ({ children }: PropsWithChildren<object>) => {
   const [isSigningIn, setIsSigningIn] = useState(false);
 
   const expire = useCallback(() => {
-    sessionStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(STORAGE_KEY);
     setToken(null);
     setExpired(true);
+  }, []);
+
+  // Follow sign-ins and sign-outs made in other tabs.
+  useEffect(() => {
+    const onStorage = (e: StorageEvent) => {
+      if (e.key !== STORAGE_KEY) return;
+      const next = loadToken();
+      setToken(next);
+      if (next) setExpired(false);
+    };
+    window.addEventListener("storage", onStorage);
+    return () => window.removeEventListener("storage", onStorage);
   }, []);
 
   // Drop the token a minute before Google does, and whenever Google rejects it.
@@ -50,7 +62,7 @@ export const AuthProvider = ({ children }: PropsWithChildren<object>) => {
     setIsSigningIn(true);
     try {
       const next = await requestToken(CLIENT_ID, extraScopes);
-      sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       setToken(next);
       setExpired(false);
     } catch (e) {
@@ -65,7 +77,7 @@ export const AuthProvider = ({ children }: PropsWithChildren<object>) => {
 
   const signOut = () => {
     if (token) revokeToken(token);
-    sessionStorage.removeItem(STORAGE_KEY);
+    localStorage.removeItem(STORAGE_KEY);
     queryClient.clear();
     clearPersistedCache();
     setToken(null);

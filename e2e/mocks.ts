@@ -39,7 +39,7 @@ const MANAGE_SCOPE = "https://www.googleapis.com/auth/youtube";
 export async function signIn(page: Page, { canManage = false } = {}) {
   const scope = canManage ? `${READ_SCOPE} ${MANAGE_SCOPE}` : READ_SCOPE;
   await page.addInitScript((scope) => {
-    sessionStorage.setItem(
+    localStorage.setItem(
       "google-token",
       JSON.stringify({ accessToken: "test-token", expiresAt: Date.now() + 3600_000, scope })
     );
