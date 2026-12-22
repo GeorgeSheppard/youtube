@@ -22,14 +22,15 @@ export const useUnsubscribe = () => {
   const [error, setError] = useState<unknown>(null);
   const [lastResult, setLastResult] = useState<number | null>(null);
 
-  const run = async (channels: Channel[]) => {
+  /** Pass `accessToken` when permission was only just granted, before a re-render. */
+  const run = async (channels: Channel[], accessToken = token) => {
     setError(null);
     setLastResult(null);
     setProgress({ done: 0, total: channels.length });
     const removed = new Set<string>();
     try {
       for (const channel of channels) {
-        await unsubscribe(token, channel.subscriptionId);
+        await unsubscribe(accessToken, channel.subscriptionId);
         removed.add(channel.id);
         queryClient.setQueryData<Channel[]>(["subscriptions"], (prev) =>
           prev?.filter((c) => c.id !== channel.id)

@@ -4,8 +4,10 @@ import { DisplayError } from "@/components/DisplayError";
 import { errorMessage } from "@/lib/errors";
 import { Button } from "@/components/ui/button";
 import { VideoGrid } from "@/components/VideoCard/VideoCard";
+import { UnsubscribeNotice } from "@/components/UnsubscribeNotice/UnsubscribeNotice";
 import { useFeed } from "@/lib/hooks/useFeed";
 import { useSettings } from "@/lib/hooks/useSettings";
+import { useUnsubscribeFromVideo } from "@/lib/hooks/useUnsubscribeFromVideo";
 import { RefreshCwIcon } from "lucide-react";
 import { Link } from "react-router-dom";
 
@@ -33,6 +35,7 @@ const groupByDay = (videos: Video[]) => {
 export const Feed = () => {
   const { settings } = useSettings();
   const feed = useFeed();
+  const unsubscribe = useUnsubscribeFromVideo();
 
   if (feed.subscriptionsError) return <DisplayError error={feed.subscriptionsError} />;
 
@@ -84,12 +87,20 @@ export const Feed = () => {
           <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
             {group.label}
           </h2>
-          <VideoGrid videos={group.videos} />
+          <VideoGrid
+            videos={group.videos}
+            onUnsubscribe={unsubscribe.run}
+            unsubscribeDisabled={unsubscribe.isBusy}
+          />
         </section>
       ))}
 
       {!feed.isLoading && feed.channelCount > 0 && (
         <CaughtUp days={settings.windowDays} hiddenCount={feed.hiddenCount} />
+      )}
+
+      {unsubscribe.notice && (
+        <UnsubscribeNotice notice={unsubscribe.notice} onDismiss={unsubscribe.dismiss} />
       )}
     </div>
   );

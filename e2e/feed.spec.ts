@@ -1,5 +1,5 @@
-import { expect, test } from "@playwright/test";
-import { mockYouTube, sampleData, signIn, waitForSavedCache } from "./mocks";
+import { expect, test, type Page } from "@playwright/test";
+import { mockGoogleSignIn, mockYouTube, sampleData, signIn, waitForSavedCache } from "./mocks";
 
 test.describe("Feed", () => {
   test.beforeEach(async ({ page }) => {
@@ -75,5 +75,60 @@ test.describe("Feed", () => {
     await mockYouTube(page, { ...sampleData(), failWith: "quotaExceeded" });
     await page.goto("/");
     await expect(page.getByRole("alert")).toContainText("daily quota");
+  });
+});
+
+const unsubscribeVia = async (page: Page, title: string, channel: string) => {
+  const card = page.getByTestId("video-card").filter({ hasText: title });
+  await card.hover();
+  await card.getByRole("button", { name: "more actions" }).click();
+  await page.getByRole("menuitem", { name: `Unsubscribe from ${channel}` }).click();
+};
+
+test.describe("Unsubscribing from a video's menu", () => {
+  test("unsubscribes straight away and removes the channel's videos", async ({ page }) => {
+    await signIn(page, { canManage: true });
+    const calls = await mockYouTube(page, sampleData());
+    await page.goto("/");
+    await expect(page.getByTestId("caught-up")).toBeVisible();
+
+    await unsubscribeVia(page, "Beta long video", "Beta Channel");
+
+    await expect(page.getByRole("status")).toContainText("Unsubscribed from Beta Channel");
+    // Both of the channel's videos go, and the other channel's stays.
+    await expect(page.getByTestId("video-card")).toHaveCount(1);
+    await expect(page.getByTestId("video-card")).toContainText("Fresh upload");
+    expect(calls.unsubscribed).toEqual(["sub-UCbeta"]);
+    // The page is usable again after the menu's card has gone.
+    await page.getByRole("link", { name: "Fresh upload" }).click();
+    await expect(page).toHaveURL(/\/watch\/vid-new$/);
+  });
+
+  test("asks for permission the first time, then carries on", async ({ page }) => {
+    await signIn(page);
+    await mockGoogleSignIn(page);
+    const calls = await mockYouTube(page, sampleData());
+    await page.goto("/");
+    await expect(page.getByTestId("caught-up")).toBeVisible();
+
+    await unsubscribeVia(page, "Fresh upload", "Alpha Channel");
+
+    await expect(page.getByRole("status")).toContainText("Unsubscribed from Alpha Channel");
+    expect(calls.unsubscribed).toEqual(["sub-UCalpha"]);
+    expect(calls.unsubscribeAuth).toEqual(["Bearer manage-token"]);
+  });
+
+  test("keeps the channel when permission isn't given", async ({ page }) => {
+    await signIn(page);
+    await mockGoogleSignIn(page, { grant: false });
+    const calls = await mockYouTube(page, sampleData());
+    await page.goto("/");
+    await expect(page.getByTestId("caught-up")).toBeVisible();
+
+    await unsubscribeVia(page, "Fresh upload", "Alpha Channel");
+
+    await expect(page.getByRole("alert")).toContainText("Couldn't unsubscribe from Alpha Channel");
+    await expect(page.getByTestId("video-card")).toHaveCount(3);
+    expect(calls.unsubscribed).toEqual([]);
   });
 });
