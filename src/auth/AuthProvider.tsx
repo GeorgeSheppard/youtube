@@ -53,10 +53,10 @@ export const AuthProvider = ({ children }: PropsWithChildren<object>) => {
     };
   }, [token, expire]);
 
-  const authorize = async (extraScopes: string[]) => {
+  const authorize = async (extraScopes: string[]): Promise<Token | null> => {
     if (!CLIENT_ID) {
       setError("VITE_GOOGLE_CLIENT_ID isn't set. Add it to .env.local and rebuild.");
-      return;
+      return null;
     }
     setError(null);
     setIsSigningIn(true);
@@ -65,15 +65,27 @@ export const AuthProvider = ({ children }: PropsWithChildren<object>) => {
       localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
       setToken(next);
       setExpired(false);
+      return next;
     } catch (e) {
       setError((e as Error).message);
+      return null;
     } finally {
       setIsSigningIn(false);
     }
   };
 
-  const signIn = () => authorize([]);
-  const requestManageAccess = () => authorize([MANAGE_SCOPE]);
+  const signIn = async () => {
+    await authorize([]);
+  };
+  const requestManageAccess = async () => {
+    const next = await authorize([MANAGE_SCOPE]);
+    if (!next) return null;
+    if (!hasScope(next, MANAGE_SCOPE)) {
+      setError("Google didn't give permission to manage your subscriptions.");
+      return null;
+    }
+    return next.accessToken;
+  };
 
   const signOut = () => {
     if (token) revokeToken(token);

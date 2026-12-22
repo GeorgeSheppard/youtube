@@ -1,9 +1,24 @@
 import type { Video } from "@/api/types";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import { formatDuration, timeAgo } from "@/lib/duration";
 import { useWatched } from "@/lib/hooks/useWatched";
 import { cn } from "@/lib/utils";
-import { CheckIcon, EyeOffIcon } from "lucide-react";
+import { CheckIcon, EllipsisVerticalIcon, EyeOffIcon, UserMinusIcon } from "lucide-react";
 import { Link } from "react-router-dom";
+
+const actionClass =
+  "shrink-0 h-8 w-8 rounded-md flex items-center justify-center text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 data-[state=open]:opacity-100 hover:bg-accent";
+
+interface VideoActions {
+  /** Unsubscribes from the video's channel. */
+  onUnsubscribe: (video: Video) => void;
+  unsubscribeDisabled: boolean;
+}
 
 const Badge = ({ video }: { video: Video }) => {
   if (video.liveState === "live")
@@ -13,7 +28,11 @@ const Badge = ({ video }: { video: Video }) => {
   return <span className="bg-black/80 text-white">{formatDuration(video.durationSeconds)}</span>;
 };
 
-export const VideoCard = ({ video }: { video: Video }) => {
+export const VideoCard = ({
+  video,
+  onUnsubscribe,
+  unsubscribeDisabled,
+}: { video: Video } & VideoActions) => {
   const { isWatched, setIsWatched } = useWatched();
   const watched = isWatched(video.id);
 
@@ -42,23 +61,39 @@ export const VideoCard = ({ video }: { video: Video }) => {
             {video.channelTitle} · {timeAgo(video.publishedAt)}
           </p>
         </div>
-        <button
-          className="shrink-0 h-8 w-8 rounded-md flex items-center justify-center text-muted-foreground opacity-0 group-hover:opacity-100 focus-visible:opacity-100 hover:bg-accent"
-          onClick={() => setIsWatched(video.id, !watched)}
-          aria-label={watched ? "mark as unwatched" : "mark as watched"}
-          title={watched ? "Mark as unwatched" : "Mark as watched"}
-        >
-          {watched ? <EyeOffIcon className="h-4 w-4" /> : <CheckIcon className="h-4 w-4" />}
-        </button>
+        <div className="flex shrink-0">
+          <button
+            className={actionClass}
+            onClick={() => setIsWatched(video.id, !watched)}
+            aria-label={watched ? "mark as unwatched" : "mark as watched"}
+            title={watched ? "Mark as unwatched" : "Mark as watched"}
+          >
+            {watched ? <EyeOffIcon className="h-4 w-4" /> : <CheckIcon className="h-4 w-4" />}
+          </button>
+          <DropdownMenu>
+            <DropdownMenuTrigger className={actionClass} aria-label="more actions" title="More actions">
+              <EllipsisVerticalIcon className="h-4 w-4" />
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              <DropdownMenuItem
+                disabled={unsubscribeDisabled}
+                onSelect={() => onUnsubscribe(video)}
+              >
+                <UserMinusIcon />
+                <span className="truncate">Unsubscribe from {video.channelTitle}</span>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
       </div>
     </article>
   );
 };
 
-export const VideoGrid = ({ videos }: { videos: Video[] }) => (
+export const VideoGrid = ({ videos, ...actions }: { videos: Video[] } & VideoActions) => (
   <div className="grid gap-x-4 gap-y-8 grid-cols-[repeat(auto-fill,minmax(260px,1fr))]">
     {videos.map((v) => (
-      <VideoCard key={v.id} video={v} />
+      <VideoCard key={v.id} video={v} {...actions} />
     ))}
   </div>
 );

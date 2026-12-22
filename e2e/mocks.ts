@@ -46,6 +46,28 @@ export async function signIn(page: Page, { canManage = false } = {}) {
   }, scope);
 }
 
+/**
+ * Replaces Google Identity Services with a stand-in for the permission popup.
+ * It grants manage access, or closes without granting when `grant` is false.
+ */
+export async function mockGoogleSignIn(page: Page, { grant = true } = {}) {
+  await page.route("https://accounts.google.com/gsi/client", (route) =>
+    route.fulfill({
+      contentType: "text/javascript",
+      body: `
+        window.google = { accounts: { oauth2: {
+          initTokenClient: (opts) => ({
+            requestAccessToken: () => setTimeout(() => ${grant}
+              ? opts.callback({ access_token: "manage-token", expires_in: 3600, scope: opts.scope })
+              : opts.error_callback({ type: "popup_closed" })),
+          }),
+          revoke: () => {},
+        } } };
+      `,
+    })
+  );
+}
+
 const json = (route: Route, status: number, body: unknown) =>
   route.fulfill({ status, contentType: "application/json", body: JSON.stringify(body) });
 
@@ -57,6 +79,8 @@ export async function mockYouTube(page: Page, data: FakeYouTube) {
   const calls: Record<string, number> = {};
   /** Subscription ids deleted through the API, in order. */
   const unsubscribed: string[] = [];
+  /** Authorization header of each of those deletes. */
+  const unsubscribeAuth: (string | undefined)[] = [];
 
   await page.route("https://www.googleapis.com/youtube/v3/**", async (route) => {
     const url = new URL(route.request().url());
@@ -72,6 +96,7 @@ export async function mockYouTube(page: Page, data: FakeYouTube) {
 
     if (endpoint === "subscriptions" && route.request().method() === "DELETE") {
       unsubscribed.push(params.get("id")!);
+      unsubscribeAuth.push(route.request().headers().authorization);
       return route.fulfill({ status: 204 });
     }
 
@@ -136,7 +161,7 @@ export async function mockYouTube(page: Page, data: FakeYouTube) {
   // Thumbnails.
   await page.route("https://i.ytimg.com/**", (route) => route.fulfill({ status: 404 }));
 
-  return Object.assign(calls, { unsubscribed });
+  return Object.assign(calls, { unsubscribed, unsubscribeAuth });
 }
 
 /**

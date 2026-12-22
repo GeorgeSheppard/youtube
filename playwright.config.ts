@@ -30,6 +30,8 @@ export default defineConfig({
     // via page.route(), so tests never touch the real APIs.
     command: `pnpm exec vite --port ${PORT} --host 127.0.0.1 --strictPort`,
     url: BASE_URL,
+    // Google sign-in is mocked too, but the app won't start it without an id.
+    env: { VITE_GOOGLE_CLIENT_ID: "test-client-id" },
     reuseExistingServer: !process.env.CI,
     timeout: 60_000,
   },

@@ -8,8 +8,11 @@ export type AuthState = {
   signIn: () => Promise<void>;
   /** True once Google has granted permission to manage the account (unsubscribe). */
   canManage: boolean;
-  /** Asks Google for manage permission. Must be called from a click. */
-  requestManageAccess: () => Promise<void>;
+  /**
+   * Asks Google for manage permission. Must be called from a click. Resolves to
+   * the new access token, or null (with `error` set) if it wasn't granted.
+   */
+  requestManageAccess: () => Promise<string | null>;
   signOut: () => void;
   error: string | null;
   isSigningIn: boolean;
